@@ -3,6 +3,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { RootState, useAppSelector } from "@/redux/store";
 import { tDriverHiring } from "@/types/globalTypes";
 import toast, { Toaster } from "react-hot-toast";
@@ -111,6 +112,8 @@ const normalizeStatus = (status?: string): ApplicantStatus => {
 
 const HiringDriversPage = () => {
     const theme = useAppSelector((state: RootState) => state.palette);
+    const pathname = usePathname();
+    const router = useRouter();
     const { error, setError } = useError();
 
     const [page, setPage] = useState(1);
@@ -956,6 +959,41 @@ const HiringDriversPage = () => {
     return (
         <Box sx={containerSx}>
             <Toaster position="top-center" />
+
+            <Box
+                sx={{
+                    display: "flex",
+                    justifyContent: "flex-end",
+                    mt: 2,
+                    mb: 2,
+                }}
+            >
+                <Button
+                    variant="contained"
+                    onClick={() =>
+                        router.push(
+                            pathname.startsWith("/admin")
+                                ? "/admin/recruitment"
+                                : "/manager/recruitment",
+                        )
+                    }
+                    sx={{
+                        minHeight: 46,
+                        px: 2.5,
+                        whiteSpace: "nowrap",
+                        color: "#fff",
+                        backgroundColor: theme.currentPalette.primary,
+                        fontWeight: 700,
+                        boxShadow: 2,
+                        "&:hover": {
+                            backgroundColor: alpha(theme.currentPalette.primary, 0.88),
+                            boxShadow: 3,
+                        },
+                    }}
+                >
+                    Recruitment Settings
+                </Button>
+            </Box>
 
             <Box sx={{ mt: 2, mb: 3 }}>
                 <Box
