@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import {
   Alert,
@@ -81,10 +81,80 @@ export default function PublicDriverApplication() {
   const [formError, setFormError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isCheckingRecruitment, setIsCheckingRecruitment] = useState(true);
+  const [recruitmentCheckError, setRecruitmentCheckError] = useState("");
   const [step, setStep] = useState<1 | 2>(1);
   const [outcome, setOutcome] = useState<"success" | "paused" | "invalid" | null>(
     null,
   );
+
+  useEffect(() => {
+    let isActive = true;
+
+    const checkRecruitmentStatus = async () => {
+      try {
+        const baseUrl = process.env.NEXT_PUBLIC_API_URL || window.location.origin;
+        const response = await fetch(
+          `${baseUrl.replace(/\/+$/, "")}/api/v1/driver-applicants/public/${encodeURIComponent(slug)}`,
+          { method: "GET", cache: "no-store" },
+        );
+
+        if (!isActive) return;
+
+        if (response.status === 403) {
+          setOutcome("paused");
+          return;
+        }
+        if (response.status === 404) {
+          setOutcome("invalid");
+          return;
+        }
+        if (!response.ok) {
+          throw new Error(
+            `Could not check application availability (${response.status}).`,
+          );
+        }
+
+        const result: unknown = await response.json();
+        if (!isActive) return;
+
+        const settings =
+          typeof result === "object" &&
+          result !== null &&
+          "data" in result &&
+          typeof result.data === "object" &&
+          result.data !== null
+            ? result.data
+            : result;
+        const enabled =
+          typeof settings === "object" &&
+          settings !== null &&
+          "enabled" in settings
+            ? settings.enabled
+            : undefined;
+
+        if (typeof enabled !== "boolean") {
+          throw new Error("Could not verify whether applications are open.");
+        }
+
+        setOutcome(enabled ? null : "paused");
+      } catch (error) {
+        if (!isActive) return;
+        setRecruitmentCheckError(
+          error instanceof Error
+            ? error.message
+            : "Could not check application availability.",
+        );
+      } finally {
+        if (isActive) setIsCheckingRecruitment(false);
+      }
+    };
+
+    void checkRecruitmentStatus();
+    return () => {
+      isActive = false;
+    };
+  }, [slug]);
 
   const updateField = (field: keyof ApplicationForm, value: string) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -232,7 +302,13 @@ export default function PublicDriverApplication() {
             boxShadow: "0 18px 38px rgba(37, 83, 145, 0.12)",
           }}
         >
-          {outcome === "success" ? (
+          {isCheckingRecruitment ? (
+            <Box sx={{ display: "flex", justifyContent: "center", py: 5 }}>
+              <CircularProgress />
+            </Box>
+          ) : recruitmentCheckError ? (
+            <Alert severity="error">{recruitmentCheckError}</Alert>
+          ) : outcome === "success" ? (
             <Box sx={{ textAlign: "center", py: 5 }}>
               <CheckCircleOutline color="success" sx={{ fontSize: 64, mb: 2 }} />
               <Typography variant="h4" fontWeight={700} gutterBottom>

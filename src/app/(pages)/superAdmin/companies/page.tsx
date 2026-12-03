@@ -81,12 +81,17 @@ type AssignAdminForm = {
   fullName: string;
   email: string;
   phone: string;
-  position: string;
   password: string;
   confirmPassword: string;
 };
 
 type AssignAdminErrors = Partial<Record<keyof AssignAdminForm, string>>;
+type CompanyContactErrors = Partial<Record<"email" | "phone", string>>;
+
+const isValidEmail = (value: string) =>
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+
+const isDigitsOnly = (value: string) => /^\d+$/.test(value);
 
 const emptyCompanyForm: CompanyForm = {
   name: "",
@@ -100,7 +105,6 @@ const emptyAssignAdminForm: AssignAdminForm = {
   fullName: "",
   email: "",
   phone: "",
-  position: "",
   password: "",
   confirmPassword: "",
 };
@@ -205,6 +209,7 @@ function CompanyDialog({
   loading?: boolean;
 }) {
   const theme = useAppSelector((state: RootState) => state.palette);
+  const [errors, setErrors] = useState<CompanyContactErrors>({});
   const title = mode === "add" ? "Add Company" : "Edit Company";
   const tfSx = {
     "& .MuiOutlinedInput-root": { borderRadius: 2 },
@@ -213,6 +218,27 @@ function CompanyDialog({
     "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": {
       borderColor: theme.currentPalette.primary,
     },
+  };
+
+  useEffect(() => {
+    if (!open) setErrors({});
+  }, [open]);
+
+  const handleSubmit = async () => {
+    const nextErrors: CompanyContactErrors = {};
+    const email = form.email.trim();
+    const phone = form.phone.trim();
+
+    if (!email) nextErrors.email = "Email is required";
+    else if (!isValidEmail(email)) nextErrors.email = "Enter a valid email address";
+
+    if (phone && !isDigitsOnly(phone)) {
+      nextErrors.phone = "Phone number must contain digits only";
+    }
+
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+    await onSubmit();
   };
 
   return (
@@ -270,8 +296,14 @@ function CompanyDialog({
                 label="Company Email"
                 value={form.email}
                 required
+                type="email"
+                error={Boolean(errors.email)}
+                helperText={errors.email}
                 sx={{ ...tfSx, "& .MuiFormLabel-asterisk": { color: "red" } }}
-                onChange={(e) => onChange({ email: e.target.value })}
+                onChange={(e) => {
+                  onChange({ email: e.target.value });
+                  setErrors((previous) => ({ ...previous, email: undefined }));
+                }}
                 placeholder="e.g. aramex@gmail.com"
                 fullWidth
                 InputProps={{
@@ -286,9 +318,15 @@ function CompanyDialog({
               <TextField
                 label="Phone"
                 value={form.phone}
-                onChange={(e) => onChange({ phone: e.target.value })}
-                placeholder="e.g. +20 10xxxxxx"
+                onChange={(e) => {
+                  onChange({ phone: e.target.value.replace(/\D/g, "") });
+                  setErrors((previous) => ({ ...previous, phone: undefined }));
+                }}
+                placeholder="e.g. 2010xxxxxx"
                 fullWidth
+                inputProps={{ inputMode: "numeric", pattern: "[0-9]*" }}
+                error={Boolean(errors.phone)}
+                helperText={errors.phone}
                 sx={tfSx}
                 InputProps={{
                   startAdornment: (
@@ -341,9 +379,7 @@ function CompanyDialog({
               </FormControl>
 
               <Button
-                onClick={async () => {
-                  await onSubmit();
-                }}
+                onClick={handleSubmit}
                 disabled={loading}
                 variant="contained"
                 fullWidth
@@ -421,10 +457,11 @@ function AssignAdminDialog({
 
     const email = values.email.trim();
     if (!email) next.email = "Email is required";
-    else if (!email.includes("@")) next.email = "Email must include @";
+    else if (!isValidEmail(email)) next.email = "Enter a valid email address";
 
     const phone = values.phone.trim();
     if (!phone) next.phone = "Phone number is required";
+    else if (!isDigitsOnly(phone)) next.phone = "Phone number must contain digits only";
 
     const pass = values.password ?? "";
     if (!pass) next.password = "Password is required";
@@ -513,6 +550,7 @@ function AssignAdminDialog({
               <TextField
                 label="Email Address"
                 required
+                type="email"
                 value={form.email}
                 onChange={(e) => patchField({ email: e.target.value })}
                 placeholder="e.g. test@gmail.com"
@@ -533,9 +571,12 @@ function AssignAdminDialog({
                 label="Phone Number"
                 required
                 value={form.phone}
-                onChange={(e) => patchField({ phone: e.target.value })}
-                placeholder="+20100..."
+                onChange={(e) =>
+                  patchField({ phone: e.target.value.replace(/\D/g, "") })
+                }
+                placeholder="20100..."
                 fullWidth
+                inputProps={{ inputMode: "numeric", pattern: "[0-9]*" }}
                 error={Boolean(errors.phone)}
                 helperText={errors.phone}
                 sx={{ ...tfSx, "& .MuiFormLabel-asterisk": { color: "red" } }}
@@ -548,7 +589,7 @@ function AssignAdminDialog({
                 }}
               />
 
-              <TextField
+              {/* <TextField
                 label="Position"
                 value={form.position}
                 onChange={(e) => patchField({ position: e.target.value })}
@@ -564,7 +605,7 @@ function AssignAdminDialog({
                     </InputAdornment>
                   ),
                 }}
-              />
+              /> */}
 
               <TextField
                 label="Password"
@@ -733,7 +774,7 @@ export default function CompaniesPage() {
     setCompanyForm({
       name: row.name ?? "",
       email: row.email ?? "",
-      phone: row.phone ?? "",
+      phone: (row.phone ?? "").replace(/\D/g, ""),
       usersCount: String(row.usersCount ?? 0),
       status: row.active ? "Active" : "Inactive",
     });
@@ -800,7 +841,7 @@ export default function CompaniesPage() {
       companyId: assignCompany.id,
     };
 
-    if (assignForm.position?.trim()) payload.position = assignForm.position.trim();
+    // if (assignForm.position?.trim()) payload.position = assignForm.position.trim();
 
     try {
       await createUser(payload).unwrap();
@@ -822,7 +863,6 @@ export default function CompaniesPage() {
           else if (path === "phone") mapped.phone = msg;
           else if (path === "password") mapped.password = msg;
           else if (path === "passwordConfirmation") mapped.confirmPassword = msg;
-          else if (path === "position") mapped.position = msg;
         }
 
         setAssignApiErrors(mapped);
@@ -1064,7 +1104,6 @@ export default function CompaniesPage() {
           </ListItemIcon>
           <ListItemText primary="Assign Admin" primaryTypographyProps={{ fontWeight: 800 }} />
         </MenuItem>
-
         <MenuItem
           onClick={() => {
             if (!menuRow) return;

@@ -82,7 +82,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  const roleKey = (currentUser?.role || "").toLowerCase() as keyof typeof TABS_CONFIG;
+  const normalizedRole = (currentUser?.role || "")
+    .toLowerCase()
+    .replace(/[^a-z]/g, "");
+  const roleKey = (
+    normalizedRole === "superadmin" ? "superAdmin" : normalizedRole
+  ) as keyof typeof TABS_CONFIG;
   const tabs = Array.isArray(TABS_CONFIG[roleKey]) ? TABS_CONFIG[roleKey] : [];
 
   const handleLogout = () => {
