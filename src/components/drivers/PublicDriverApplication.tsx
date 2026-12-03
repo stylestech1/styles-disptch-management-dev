@@ -111,7 +111,7 @@ export default function PublicDriverApplication() {
         }
         if (!response.ok) {
           throw new Error(
-            `Could not check application availability (${response.status}).`,
+            `Applicant Closed.`,
           );
         }
 
