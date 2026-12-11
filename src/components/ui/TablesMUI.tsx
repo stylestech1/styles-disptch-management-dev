@@ -1,7 +1,7 @@
 import { Box, Chip, Skeleton, styled, TableBody, TableCell, TableRow } from "@mui/material";
 // @/components/ui/TablesMUI.tsx
 import React from "react";
-import { alpha, darken } from "@mui/material";
+import { alpha } from "@mui/material";
 import { RootState, useAppSelector } from "@/redux/store";
 
 export const StyledTableCell = styled(TableCell)(({ theme }) => ({
@@ -22,8 +22,9 @@ export const StyledTableRow = styled(TableRow)(() => ({
     border: 0,
   },
   "&:hover": {
-    backgroundColor: "#fcf9fa",
+    backgroundColor: "#f8fafc",
   },
+  transition: "background-color 0.16s ease",
 }));
 
 type Status = "available" | "inactive" | "busy" | string;
@@ -37,25 +38,25 @@ export const StatusChip: React.FC<{ status: Status }> = ({ status }) => {
   const styles = (() => {
     if (s === "available") {
       return {
-        bgcolor: alpha(primary, 0.75),
-        color: "#fff",
-        border: `1px solid ${alpha(primary, 0.18)}`,
+        bgcolor: "#ecfdf3",
+        color: "#067647",
+        border: "1px solid #abefc6",
       };
     }
 
     if (s === "inactive") {
       return {
-        bgcolor: alpha(primary, 0.10),
-        color: primary,
-        border: `1px solid ${alpha(primary, 0.10)}`,
+        bgcolor: "#f2f4f7",
+        color: "#475467",
+        border: "1px solid #eaecf0",
       };
     }
 
     if (s === "busy") {
       return {
-        bgcolor: darken(primary, 0.18),
-        color: "#fff",
-        border: `1px solid ${alpha(primary, 0.22)}`,
+        bgcolor: "#fffaeb",
+        color: "#b54708",
+        border: "1px solid #fedf89",
       };
     }
 

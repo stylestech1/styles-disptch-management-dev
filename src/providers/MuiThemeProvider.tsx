@@ -46,6 +46,16 @@ export default function MuiThemeProvider({
 
   const muiTheme = useMemo(() => {
     return createTheme({
+      shape: {
+        borderRadius: 10,
+      },
+      typography: {
+        fontFamily: "Roboto, Arial, Helvetica, sans-serif",
+        button: {
+          textTransform: "none",
+          fontWeight: 700,
+        },
+      },
       palette: {
         mode: currentPalette.mode,
         primary: {
@@ -63,6 +73,73 @@ export default function MuiThemeProvider({
         text: {
           primary: currentPalette.text,
           secondary: "#666666"
+        },
+      },
+      components: {
+        MuiCssBaseline: {
+          styleOverrides: {
+            body: {
+              backgroundColor: "#f5f7fb",
+            },
+          },
+        },
+        MuiButton: {
+          defaultProps: {
+            disableElevation: true,
+          },
+          styleOverrides: {
+            root: {
+              borderRadius: 8,
+              minHeight: 40,
+              fontWeight: 700,
+            },
+          },
+        },
+        MuiTextField: {
+          defaultProps: {
+            size: "medium",
+          },
+        },
+        MuiOutlinedInput: {
+          styleOverrides: {
+            root: {
+              borderRadius: 8,
+              backgroundColor: "#FFFFFF",
+            },
+          },
+        },
+        MuiTableContainer: {
+          styleOverrides: {
+            root: {
+              borderRadius: 10,
+            },
+          },
+        },
+        MuiTableHead: {
+          styleOverrides: {
+            root: {
+              "& .MuiTableCell-head": {
+                position: "sticky",
+                top: 0,
+                zIndex: 2,
+                backgroundColor: "#f8fafc",
+              },
+            },
+          },
+        },
+        MuiDialog: {
+          styleOverrides: {
+            paper: {
+              borderRadius: 14,
+            },
+          },
+        },
+        MuiPaper: {
+          styleOverrides: {
+            rounded: {
+              borderRadius: 12,
+            },
+          },
         },
       },
     });

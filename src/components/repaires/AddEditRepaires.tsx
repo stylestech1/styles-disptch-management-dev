@@ -301,12 +301,16 @@ export const CreateEditRepaires = ({
         const locationText =
             getLocationText(repairPlace) ||
             String(data.repairLocation.location || "");
+        const isRepairShop = data.repairLocation.type === "repair_shop";
 
         onSubmit({
             ...data,
             repairLocation: {
                 ...data.repairLocation,
                 location: locationText,
+                shopName: isRepairShop
+                    ? data.repairLocation.shopName.trim()
+                    : "",
             },
             uploadedReceipts: receipts,
             additionalPhotos: photos,
@@ -468,6 +472,12 @@ export const CreateEditRepaires = ({
                         render={({ field }) => (
                             <TextField
                                 {...field}
+                                onChange={(event) => {
+                                    field.onChange(event);
+                                    if (event.target.value === "on_road") {
+                                        setValue("repairLocation.shopName", "");
+                                    }
+                                }}
                                 select
                                 label="Repair Type"
                                 required

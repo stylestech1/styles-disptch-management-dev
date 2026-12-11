@@ -64,11 +64,12 @@ const StatsCard = ({
     <Card
       variant="outlined"
       sx={{
-        borderRadius: 2,
-        borderColor: alpha(theme.currentPalette.primary, 0.2),
+        borderRadius: 3,
+        borderColor: alpha(theme.currentPalette.primary, 0.12),
         bgcolor: theme.currentPalette.background,
         transition: "all 0.3s ease",
-        "&:hover": { boxShadow: "0 3px 8px rgba(0,0,0,0.1)" },
+        boxShadow: "0 8px 24px rgba(16,24,40,0.05)",
+        "&:hover": { boxShadow: "0 12px 28px rgba(16,24,40,0.09)", transform: "translateY(-1px)" },
       }}
     >
       <CardContent>

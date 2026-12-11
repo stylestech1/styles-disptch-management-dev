@@ -814,15 +814,16 @@ export default function AssignDriver() {
                         theme
                             .currentPalette
                             .primary,
-                        0.25
+                        0.14
                     )}`,
 
-                    borderRadius: 2,
+                    borderRadius: 3,
 
                     bgcolor:
                         theme
                             .currentPalette
                             .background,
+                    boxShadow: "0 8px 24px rgba(16,24,40,0.05)",
                 }}
             >
                 {/* LEFT */}
@@ -915,7 +916,7 @@ export default function AssignDriver() {
                             {
                                 height: 56,
 
-                                borderRadius: 2,
+                                borderRadius: 2.5,
 
                                 bgcolor:
                                     theme

@@ -465,7 +465,7 @@ export const apiSlice = api.injectEndpoints({
       },
       providesTags: ["Owner Operators"],
     }),
-    createOwnerOperator: builder.mutation<any, Partial<TOwnerOperator>>({
+    createOwnerOperator: builder.mutation<any, Partial<TOwnerOperator> & { companyId: string }>({
       query: (body) => ({
         url: "/api/v1/owner-operators",
         method: "POST",

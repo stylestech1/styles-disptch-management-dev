@@ -109,6 +109,7 @@ const SearchInput: React.FC<SearchInputProps> = ({
                 <IconButton
                   type="submit"
                   size="small"
+                  aria-label="Search"
                   sx={{ 
                     color: 'text.secondary',
                     '&:hover': {
@@ -125,6 +126,7 @@ const SearchInput: React.FC<SearchInputProps> = ({
                 <IconButton
                   size="small"
                   onClick={handleClear}
+                  aria-label="Clear search"
                   sx={{ 
                     color: 'text.secondary',
                     '&:hover': {

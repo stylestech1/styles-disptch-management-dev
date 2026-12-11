@@ -92,7 +92,7 @@ const Modal = ({
       <Box
         sx={{ bgcolor: theme.currentPalette.background }}
         ref={modalRef}
-        className={`relative rounded-2xl shadow-2xl border w-full ${sizeClasses[size]} max-h-[90vh] overflow-y-auto animate-in fade-in-90 zoom-in-90 duration-200`}
+        className={`relative rounded-2xl shadow-2xl border w-[calc(100%-24px)] mx-3 ${sizeClasses[size]} max-h-[90vh] overflow-y-auto animate-in fade-in-90 zoom-in-90 duration-200`}
       >
         <div
           className="flex items-center justify-between sticky top-0 p-4 border-b"

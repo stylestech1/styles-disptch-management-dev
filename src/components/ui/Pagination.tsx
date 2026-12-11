@@ -29,8 +29,8 @@ const Pagination = ({
 
   if (variant === "minimal") {
     return (
-      <div className="flex justify-end items-center mt-6">
-        <div className="flex items-center justify-end gap-1">
+      <div className="flex justify-center sm:justify-end items-center mt-6">
+        <div className="flex items-center justify-end gap-1.5">
           <Button
             sx={{
               bgcolor: theme.currentPalette.background,
@@ -62,8 +62,8 @@ const Pagination = ({
   }
 
   return (
-    <div className="flex justify-end items-center mt-6">
-      <div className="flex items-center justify-end gap-2">
+    <div className="flex justify-center sm:justify-end items-center mt-6">
+      <div className="flex items-center justify-center sm:justify-end gap-2 flex-wrap">
         <Button
           sx={{
             bgcolor: theme.currentPalette.primary,

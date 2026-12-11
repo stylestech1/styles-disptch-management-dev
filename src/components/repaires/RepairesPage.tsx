@@ -151,10 +151,12 @@ const buildRepairFormData = (values: RepairFormData) => {
         "repairLocation[phoneNumber]",
         values.repairLocation.phoneNumber || ""
     );
-    formData.append(
-        "repairLocation[shopName]",
-        values.repairLocation.shopName || ""
-    );
+    if (values.repairLocation.type === "repair_shop") {
+        formData.append(
+            "repairLocation[shopName]",
+            values.repairLocation.shopName || ""
+        );
+    }
 
     values.uploadedReceipts?.forEach((file) => {
         formData.append("uploadedReceipts", file);

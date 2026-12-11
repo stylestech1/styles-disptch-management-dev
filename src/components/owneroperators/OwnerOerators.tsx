@@ -134,9 +134,10 @@ export function OwnerOperators() {
                 setOperators((current) => current.map((item) => operatorId(item) === operatorId(editing) ? { ...item, ...body } : item));
                 toast.success("Owner operator updated successfully");
             } else {
-                const response = await createOperator(body).unwrap();
+                const createBody = { ...body, companyId: "6996d23aadc5175ec09d3244" };
+                const response = await createOperator(createBody).unwrap();
                 const created = response?.data || response;
-                setOperators((current) => [{ ...body, ...created, _id: created?._id || created?.id || `temp-${Date.now()}`, status: created?.status || "New" }, ...current]);
+                setOperators((current) => [{ ...createBody, ...created, _id: created?._id || created?.id || `temp-${Date.now()}`, status: created?.status || "New" }, ...current]);
                 toast.success("Owner operator created successfully");
             }
             setDialogOpen(false);
