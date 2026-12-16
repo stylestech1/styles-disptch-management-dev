@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import {
     useCreateOwnerOperatorMutation,
     useDeleteOwnerOperatorMutation,
@@ -18,6 +19,8 @@ import {
     Chip,
     Dialog,
     IconButton,
+    MenuItem,
+    Select,
     TextField,
     Typography,
 } from "@mui/material";
@@ -45,7 +48,7 @@ const statuses: { key: OwnerOperatorStatus; description: string; icon: typeof Pl
     { key: "Rejected", description: "Application rejected", icon: X },
 ];
 
-type FormValues = Omit<TOwnerOperator, "_id" | "status">;
+type FormValues = Omit<TOwnerOperator, "_id">;
 
 const emptyForm: FormValues = {
     firstName: "",
@@ -58,6 +61,8 @@ const emptyForm: FormValues = {
     truckMake: "",
     truckModel: "",
     preferredOperatingArea: "",
+    status: "New",
+    notes: "",
 };
 
 const normalizeStatus = (status?: string): OwnerOperatorStatus => {
@@ -66,17 +71,28 @@ const normalizeStatus = (status?: string): OwnerOperatorStatus => {
 };
 
 const operatorId = (operator: TOwnerOperator) => operator._id || (operator as TOwnerOperator & { id?: string }).id || "";
+const lastUpdatedByLabel = (value: TOwnerOperator["lastUpdatedBy"]) => {
+    if (!value) return "Public submission";
+    if (typeof value === "string") return value;
+    return value.name || (value.jobId ? `Job ${value.jobId}` : "Updated");
+};
 
 export function OwnerOperators() {
     const theme = useAppSelector((state: RootState) => state.palette);
-    const { data, isLoading, refetch } = useGetOwnerOperatorsQuery({ page: 1, limit: 100 }, { refetchOnMountOrArgChange: true });
+    const pathname = usePathname();
+    const router = useRouter();
+    const [search, setSearch] = useState("");
+    const [statusFilter, setStatusFilter] = useState<OwnerOperatorStatus | "">("");
+    const { data, isLoading, isError: isOwnerOperatorsError, refetch } = useGetOwnerOperatorsQuery(
+        { page: 1, limit: 100, keyword: search.trim() || undefined, status: statusFilter || undefined, sort: "-createdAt" },
+        { refetchOnMountOrArgChange: true }
+    );
     const [createOperator, { isLoading: creating }] = useCreateOwnerOperatorMutation();
     const [updateOperator, { isLoading: updating }] = useUpdateOwnerOperatorMutation();
     const [updateStatus] = useUpdateOwnerOperatorStatusMutation();
     const [deleteOperator] = useDeleteOwnerOperatorMutation();
 
     const [operators, setOperators] = useState<TOwnerOperator[]>([]);
-    const [search, setSearch] = useState("");
     const [draggedId, setDraggedId] = useState<string | null>(null);
     const [dropStatus, setDropStatus] = useState<OwnerOperatorStatus | null>(null);
     const [dialogOpen, setDialogOpen] = useState(false);
@@ -86,7 +102,7 @@ export function OwnerOperators() {
     const [form, setForm] = useState<FormValues>(emptyForm);
 
     useEffect(() => {
-        if (data?.data) setOperators(data.data);
+        if (Array.isArray(data?.data)) setOperators(data.data);
     }, [data?.data]);
 
     const filtered = useMemo(() => {
@@ -121,23 +137,34 @@ export function OwnerOperators() {
             truckMake: operator.truckMake || "",
             truckModel: operator.truckModel || "",
             preferredOperatingArea: operator.preferredOperatingArea || "",
+            status: normalizeStatus(operator.status),
+            notes: operator.notes || "",
         });
         setDialogOpen(true);
     };
 
     const submit = async (event: React.FormEvent) => {
         event.preventDefault();
-        const body = { ...form, cdlExperienceYears: Number(form.cdlExperienceYears), truckYear: Number(form.truckYear) };
+        const body = {
+            ...form,
+            firstName: form.firstName.trim(),
+            lastName: form.lastName.trim(),
+            phone: form.phone.trim(),
+            email: form.email.trim(),
+            currentLocation: form.currentLocation.trim(),
+            truckMake: form.truckMake.trim(),
+            truckModel: form.truckModel.trim(),
+            preferredOperatingArea: form.preferredOperatingArea.trim(),
+            cdlExperienceYears: Number(form.cdlExperienceYears),
+            truckYear: Number(form.truckYear),
+        };
         try {
             if (editing) {
                 await updateOperator({ id: operatorId(editing), body }).unwrap();
                 setOperators((current) => current.map((item) => operatorId(item) === operatorId(editing) ? { ...item, ...body } : item));
                 toast.success("Owner operator updated successfully");
             } else {
-                const createBody = { ...body, companyId: "6996d23aadc5175ec09d3244" };
-                const response = await createOperator(createBody).unwrap();
-                const created = response?.data || response;
-                setOperators((current) => [{ ...createBody, ...created, _id: created?._id || created?.id || `temp-${Date.now()}`, status: created?.status || "New" }, ...current]);
+                await createOperator(body).unwrap();
                 toast.success("Owner operator created successfully");
             }
             setDialogOpen(false);
@@ -181,21 +208,38 @@ export function OwnerOperators() {
     return (
         <Box sx={{ p: { xs: 1.5, md: 3 } }}>
             <Toaster position="top-center" />
-            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", lg: "repeat(5, 1fr)" }, gap: 2, mb: 3 }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", lg: "repeat(6, 1fr)" }, gap: 2, mb: 3 }}>
                 <Stat title="Total Operators" value={operators.length} icon={<UsersRound size={20} />} color={theme.currentPalette.primary} />
-                {statuses.slice(0, 4).map((item) => <Stat key={item.key} title={item.key} value={stats[item.key]} icon={<item.icon size={20} />} color={theme.currentPalette.primary} />)}
+                {statuses.map((item) => <Stat key={item.key} title={item.key} value={stats[item.key]} icon={<item.icon size={20} />} color={theme.currentPalette.primary} />)}
             </Box>
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, alignItems: "center", justifyContent: "space-between", p: 2.5, mb: 3, border: `1px solid ${alpha(theme.currentPalette.primary, .3)}`, borderRadius: 2, bgcolor: theme.currentPalette.background }}>
                 <Box><Typography variant="h6" sx={{ color: theme.currentPalette.primary }}>Owner Operators Board</Typography><Typography variant="body2" sx={{ color: theme.currentPalette.primary, mt: .5 }}>Drag operator cards between columns to update their status</Typography></Box>
                 <TextField {...inputProps} value={search} placeholder="Search by name, phone, location..." onChange={(event) => setSearch(event.target.value)} sx={{ ...inputProps.sx, flex: "1 1 300px", maxWidth: 420 }} />
+                <Select
+                    size="small"
+                    displayEmpty
+                    value={statusFilter}
+                    onChange={(event) => setStatusFilter(event.target.value as OwnerOperatorStatus | "")}
+                    sx={{ minWidth: 160, bgcolor: "#fff", borderRadius: 2 }}
+                >
+                    <MenuItem value="">All statuses</MenuItem>
+                    {statuses.map((status) => <MenuItem key={status.key} value={status.key}>{status.key}</MenuItem>)}
+                </Select>
+                <Button
+                    variant="outlined"
+                    onClick={() => router.push(pathname.startsWith("/admin") ? "/admin/recruitment" : "/manager/recruitment")}
+                    sx={{ minHeight: 42, borderRadius: 2, borderColor: theme.currentPalette.primary, color: theme.currentPalette.primary }}
+                >
+                    Recruitment Settings
+                </Button>
                 <Button variant="contained" startIcon={<Plus size={20} />} onClick={openCreate} sx={{ minHeight: 42, borderRadius: 2, bgcolor: theme.currentPalette.primary }}>Add Owner Operator</Button>
             </Box>
-            {isLoading ? <Typography sx={{ p: 4, textAlign: "center" }}>Loading owner operators...</Typography> : <Box sx={{ display: "flex", gap: 1.5, overflowX: "auto", pb: 2 }}>
+            {isLoading ? <Typography sx={{ p: 4, textAlign: "center" }}>Loading owner operators...</Typography> : isOwnerOperatorsError ? <Typography sx={{ p: 4, textAlign: "center", color: "#dc2626" }}>Failed to load owner operators</Typography> : <Box sx={{ display: "flex", gap: 1.5, overflowX: "auto", pb: 2 }}>
                 {statuses.map(({ key, description, icon: Icon }) => {
                     const items = filtered.filter((item) => normalizeStatus(item.status) === key);
                     return <Box key={key} onDragOver={(event) => { event.preventDefault(); setDropStatus(key); }} onDragLeave={() => setDropStatus(null)} onDrop={(event) => { event.preventDefault(); void moveOperator(key); }} sx={{ flex: "1 0 300px", minHeight: 520, p: 1.5, borderRadius: 2.5, bgcolor: dropStatus === key ? alpha(theme.currentPalette.primary, .08) : "#F8FAFC", border: `1px solid ${dropStatus === key ? theme.currentPalette.primary : "#E5EAF3"}` }}>
                         <Box sx={{ p: 1.5, mb: 1.5, bgcolor: "#fff", borderRadius: 2, border: "1px solid #EEF2F7", display: "flex", justifyContent: "space-between", alignItems: "center" }}><Box sx={{ display: "flex", gap: 1, alignItems: "center" }}><Icon size={19} color={theme.currentPalette.primary} /><Box><Typography sx={{ fontWeight: 700 }}>{key}</Typography><Typography sx={{ fontSize: 11, color: "#6B7280" }}>{description}</Typography></Box></Box><Chip size="small" label={items.length} /></Box>
-                        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.3 }}>{items.length ? items.map((operator) => <OperatorCard key={operatorId(operator)} operator={operator} themeColor={theme.currentPalette.primary} onDragStart={() => setDraggedId(operatorId(operator))} onClick={() => { setSelected(operator); setViewOpen(true); }} onEdit={() => openEdit(operator)} onDelete={() => void removeOperator(operator)} />) : <Box sx={{ height: 160, display: "grid", placeItems: "center", border: "1px dashed #CBD5E1", borderRadius: 2, color: "#94A3B8" }}>Drop operators here</Box>}</Box>
+                        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.3 }}>{items.length ? items.map((operator) => <OperatorCard key={operatorId(operator)} operator={operator} themeColor={theme.currentPalette.primary} onDragStart={() => setDraggedId(operatorId(operator))} onDragEnd={() => { setDraggedId(null); setDropStatus(null); }} onClick={() => { setSelected(operator); setViewOpen(true); }} onEdit={() => openEdit(operator)} onDelete={() => void removeOperator(operator)} />) : <Box sx={{ height: 160, display: "grid", placeItems: "center", border: "1px dashed #CBD5E1", borderRadius: 2, color: "#94A3B8" }}>Drop operators here</Box>}</Box>
                     </Box>;
                 })}
             </Box>}
@@ -204,13 +248,21 @@ export function OwnerOperators() {
                     <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}><Typography variant="h6" sx={{ color: theme.currentPalette.primary }}>{editing ? "Edit Owner Operator" : "Add Owner Operator"}</Typography><IconButton onClick={() => setDialogOpen(false)}><X size={20} /></IconButton></Box>
                     <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
                         {(["firstName", "lastName", "phone", "email", "currentLocation", "truckMake", "truckModel", "preferredOperatingArea"] as const).map((field) => <TextField key={field} {...inputProps} required={!["truckMake", "truckModel"].includes(field)} label={field.replace(/([A-Z])/g, " $1")} value={form[field]} onChange={(event) => setField(field, event.target.value)} />)}
-                        <TextField {...inputProps} required type="number" label="CDL Experience Years" value={form.cdlExperienceYears} onChange={(event) => setField("cdlExperienceYears", event.target.value)} />
-                        <TextField {...inputProps} required type="number" label="Truck Year" value={form.truckYear} onChange={(event) => setField("truckYear", event.target.value)} />
+                        <TextField {...inputProps} required type="number" inputProps={{ min: 0, max: 50 }} label="CDL Experience Years" value={form.cdlExperienceYears} onChange={(event) => setField("cdlExperienceYears", event.target.value)} />
+                        <TextField {...inputProps} required type="number" inputProps={{ min: 1900, max: new Date().getFullYear() + 1 }} label="Truck Year" value={form.truckYear} onChange={(event) => setField("truckYear", event.target.value)} />
+                        <Select
+                            {...inputProps}
+                            value={form.status || "New"}
+                            onChange={(event) => setField("status", event.target.value)}
+                        >
+                            {statuses.map((status) => <MenuItem key={status.key} value={status.key}>{status.key}</MenuItem>)}
+                        </Select>
+                        <TextField {...inputProps} multiline minRows={3} label="Notes" value={form.notes || ""} onChange={(event) => setField("notes", event.target.value)} />
                     </Box>
                     <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1.5, mt: 3 }}><Button onClick={() => setDialogOpen(false)}>Cancel</Button><Button type="submit" variant="contained" disabled={creating || updating} sx={{ borderRadius: 2, bgcolor: theme.currentPalette.primary }}>{editing ? "Update" : "Create"}</Button></Box>
                 </Box>
             </Dialog>
-            <Dialog open={viewOpen} onClose={() => setViewOpen(false)} maxWidth="sm" fullWidth><Box sx={{ p: 3 }}><Box sx={{ display: "flex", justifyContent: "space-between" }}><Typography variant="h6">Owner Operator Details</Typography><IconButton onClick={() => setViewOpen(false)}><X size={20} /></IconButton></Box>{selected && <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5, mt: 2 }}>{Object.entries({ Name: `${selected.firstName} ${selected.lastName}`, Email: selected.email, Phone: selected.phone, Location: selected.currentLocation, "CDL Experience": `${selected.cdlExperienceYears} years`, Truck: `${selected.truckYear} ${selected.truckMake} ${selected.truckModel}`, "Operating Area": selected.preferredOperatingArea, Status: normalizeStatus(selected.status) }).map(([label, value]) => <Box key={label} sx={{ p: 1.5, border: "1px solid #E5EAF3", borderRadius: 2 }}><Typography sx={{ fontSize: 12, color: "#6B7280" }}>{label}</Typography><Typography sx={{ mt: .5 }}>{value || "-"}</Typography></Box>)}</Box>}</Box></Dialog>
+            <Dialog open={viewOpen} onClose={() => setViewOpen(false)} maxWidth="sm" fullWidth><Box sx={{ p: 3 }}><Box sx={{ display: "flex", justifyContent: "space-between" }}><Typography variant="h6">Owner Operator Details</Typography><IconButton onClick={() => setViewOpen(false)}><X size={20} /></IconButton></Box>{selected && <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5, mt: 2 }}>{Object.entries({ Name: `${selected.firstName} ${selected.lastName}`, Email: selected.email, Phone: selected.phone, Location: selected.currentLocation, "CDL Experience": `${selected.cdlExperienceYears} years`, Truck: `${selected.truckYear} ${selected.truckMake} ${selected.truckModel}`, "Operating Area": selected.preferredOperatingArea, Status: normalizeStatus(selected.status), Notes: selected.notes, "Last Updated By": lastUpdatedByLabel(selected.lastUpdatedBy) }).map(([label, value]) => <Box key={label} sx={{ p: 1.5, border: "1px solid #E5EAF3", borderRadius: 2 }}><Typography sx={{ fontSize: 12, color: "#6B7280" }}>{label}</Typography><Typography sx={{ mt: .5 }}>{value || "-"}</Typography></Box>)}</Box>}</Box></Dialog>
         </Box>
     );
 }
@@ -273,6 +325,7 @@ function OperatorCard({
     operator,
     themeColor,
     onDragStart,
+    onDragEnd,
     onClick,
     onEdit,
     onDelete,
@@ -280,6 +333,7 @@ function OperatorCard({
     operator: TOwnerOperator;
     themeColor: string;
     onDragStart: () => void;
+    onDragEnd: () => void;
     onClick: () => void;
     onEdit: () => void;
     onDelete: () => void;
@@ -288,6 +342,7 @@ function OperatorCard({
         <Box
             draggable
             onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
             onClick={onClick}
             sx={{
                 p: 1.6,
@@ -428,7 +483,7 @@ function OperatorCard({
                     {operator.preferredOperatingArea || "No preferred area"}
                 </Typography>
 
-                {(operator.lastUpdatedBy?.name || operator.lastUpdatedBy?.jobId) && (
+                {operator.lastUpdatedBy && (
                     <Typography
                         sx={{
                             fontSize: 13,
@@ -439,11 +494,7 @@ function OperatorCard({
                     >
                         <UserRound size={14} />
 
-                        {operator.lastUpdatedBy?.name}
-
-                        {operator.lastUpdatedBy?.jobId
-                            ? ` (${operator.lastUpdatedBy.jobId})`
-                            : ""}
+                        {lastUpdatedByLabel(operator.lastUpdatedBy)}
                     </Typography>
                 )}
             </Box>

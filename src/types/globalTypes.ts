@@ -225,6 +225,8 @@ export type CompanyRecruitmentSettings = {
   enabled: boolean;
   publicSlug: string;
   publicUrl: string;
+  ownerOperatorEnabled: boolean;
+  ownerOperatorPublicUrl: string;
 };
 
 export type ApplicantStats = {
@@ -309,7 +311,7 @@ export type TOwnerOperator = {
   notes?: string;
   createdAt?: string;
   updatedAt?: string;
-  lastUpdatedBy?: {
+  lastUpdatedBy?: string | {
     _id: string;
     name: string;
     jobId: number;

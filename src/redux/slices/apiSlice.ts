@@ -14,6 +14,7 @@ import {
   TTruckSummaryResponse,
   TTruckWithSummary,
   TOwnerOperator,
+  OwnerOperatorStatus,
   ApplicantFileTicket,
   ApplicantStats,
   CompanyRecruitmentSettings,
@@ -439,14 +440,20 @@ export const apiSlice = api.injectEndpoints({
 
     updateCompanyRecruitment: builder.mutation<
       { data: CompanyRecruitmentSettings },
-      { enabled: boolean; companyId?: string }
+      {
+        enabled?: boolean;
+        ownerOperatorEnabled?: boolean;
+        companyId?: string;
+      }
     >({
-      query: ({ enabled, companyId }) => ({
+      query: ({ enabled, ownerOperatorEnabled, companyId }) => ({
         url: companyId
           ? `/api/v1/companies/${encodeURIComponent(companyId)}/recruitment`
           : "/api/v1/companies/recruitment",
         method: "PATCH",
-        body: { enabled },
+        body: enabled !== undefined
+          ? { enabled }
+          : { ownerOperatorEnabled },
       }),
       invalidatesTags: ["Recruitment"],
     }),
@@ -454,18 +461,29 @@ export const apiSlice = api.injectEndpoints({
     // ! ========== Owner Operators =============
     getOwnerOperators: builder.query<
       { data: TOwnerOperator[]; paginationResult?: PaginationResult },
-      { page?: number; limit?: number }
+      {
+        page?: number;
+        limit?: number;
+        status?: OwnerOperatorStatus;
+        keyword?: string;
+        sort?: string;
+        companyId?: string;
+      }
     >({
-      query: ({ page, limit }) => {
+      query: ({ page, limit, status, keyword, sort, companyId }) => {
         const params = new URLSearchParams();
         if (page) params.set("page", String(page));
         if (limit) params.set("limit", String(limit));
+        if (status) params.set("status", status);
+        if (keyword) params.set("keyword", keyword);
+        if (sort) params.set("sort", sort);
+        if (companyId) params.set("companyId", companyId);
         const queryString = params.toString();
         return `/api/v1/owner-operators${queryString ? `?${queryString}` : ""}`;
       },
       providesTags: ["Owner Operators"],
     }),
-    createOwnerOperator: builder.mutation<any, Partial<TOwnerOperator> & { companyId: string }>({
+    createOwnerOperator: builder.mutation<any, Partial<TOwnerOperator> & { companyId?: string }>({
       query: (body) => ({
         url: "/api/v1/owner-operators",
         method: "POST",
