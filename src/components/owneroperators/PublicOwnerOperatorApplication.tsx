@@ -6,12 +6,14 @@ import {
     Alert,
     Box,
     Button,
+    CircularProgress,
     Container,
     Paper,
     TextField,
     Typography,
 } from "@mui/material";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
+import { useGetCompanyRecruitmentQuery } from "@/redux/slices/apiSlice";
 
 type OwnerOperatorForm = {
     firstName: string;
@@ -41,11 +43,46 @@ const emptyForm: OwnerOperatorForm = {
 
 export default function PublicOwnerOperatorApplication() {
     const { slug } = useParams<{ slug: string }>();
+    const {
+        data: recruitmentResponse,
+        isLoading: isCheckingRecruitment,
+        isError: recruitmentStatusError,
+    } = useGetCompanyRecruitmentQuery();
+    const recruitmentEnabled = recruitmentResponse?.data.ownerOperatorEnabled;
     const [form, setForm] = useState(emptyForm);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     const [formError, setFormError] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [outcome, setOutcome] = useState<"success" | "paused" | "invalid" | null>(null);
+
+    if (isCheckingRecruitment) {
+        return (
+            <Container maxWidth="sm" sx={{ py: 8, display: "flex", justifyContent: "center" }}>
+                <CircularProgress />
+            </Container>
+        );
+    }
+
+    if (recruitmentStatusError || typeof recruitmentEnabled !== "boolean") {
+        return (
+            <Container maxWidth="sm" sx={{ py: 8 }}>
+                <Alert severity="error">
+                    Could not verify whether Owner Operator applications are open. Please try again later.
+                </Alert>
+            </Container>
+        );
+    }
+
+    if (!recruitmentEnabled) {
+        return (
+            <Container maxWidth="sm" sx={{ py: 8 }}>
+                <Alert severity="info">
+                    <Typography variant="h6">Applications Currently Paused</Typography>
+                    This company is not currently accepting Owner Operator applications. Please check back later.
+                </Alert>
+            </Container>
+        );
+    }
 
     const setField = (field: keyof OwnerOperatorForm, value: string) => {
         setForm((current) => ({ ...current, [field]: value }));
