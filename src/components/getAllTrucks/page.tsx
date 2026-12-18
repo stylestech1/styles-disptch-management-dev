@@ -64,8 +64,8 @@ type CurrentLoad = {
 
 
 type AssignedDriver = {
-    name: string;
-    driverId: string;
+    name?: string;
+    driverId?: string | number;
 };
 
 type LastKnownLocation = {
@@ -658,6 +658,20 @@ export default function TruckDispatcher() {
                                         <Typography variant="body2" fontWeight={600} noWrap>
                                             {assignment.dispatcher?.name || "-"}
                                         </Typography>
+                                    </Box>
+
+                                    <Box sx={{ minWidth: 0 }}>
+                                        <Typography variant="caption" color="text.secondary">
+                                            Assigned Driver
+                                        </Typography>
+                                        <Typography variant="body2" fontWeight={600} noWrap>
+                                            {assignment.truck?.assignedDriver?.name || "Unassigned"}
+                                        </Typography>
+                                        {assignment.truck?.assignedDriver?.driverId != null && (
+                                            <Typography variant="caption" color="text.secondary">
+                                                ID: {assignment.truck.assignedDriver.driverId}
+                                            </Typography>
+                                        )}
                                     </Box>
 
                                     <Box
