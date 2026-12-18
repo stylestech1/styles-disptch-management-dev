@@ -651,14 +651,16 @@ export default function TruckDispatcher() {
                                         />
                                     </Box>
 
-                                    <Box sx={{ minWidth: 0 }}>
-                                        <Typography variant="caption" color="text.secondary">
-                                            Dispatcher
-                                        </Typography>
-                                        <Typography variant="body2" fontWeight={600} noWrap>
-                                            {assignment.dispatcher?.name || "-"}
-                                        </Typography>
-                                    </Box>
+                                    {isAdminOrManager && (
+                                        <Box sx={{ minWidth: 0 }}>
+                                            <Typography variant="caption" color="text.secondary">
+                                                Dispatcher
+                                            </Typography>
+                                            <Typography variant="body2" fontWeight={600} noWrap>
+                                                {assignment.dispatcher?.name || "-"}
+                                            </Typography>
+                                        </Box>
+                                    )}
 
                                     <Box sx={{ minWidth: 0 }}>
                                         <Typography variant="caption" color="text.secondary">
